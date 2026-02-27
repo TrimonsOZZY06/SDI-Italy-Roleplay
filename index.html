@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>SDI | Italy Roleplay</title>
+    <style>
+        :root { --police: #1a2a6c; --gold: #f1c40f; --dark: #0f172a; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--dark); color: white; margin: 0; display: flex; height: 100vh; }
+        
+        .sidebar { width: 280px; background: var(--police); padding: 20px; border-right: 2px solid var(--gold); }
+        .menu-item { padding: 15px; cursor: pointer; border-radius: 5px; margin-bottom: 10px; transition: 0.2s; border: 1px solid transparent; }
+        .menu-item:hover, .active { background: rgba(241, 196, 15, 0.2); border-color: var(--gold); color: var(--gold); }
+        
+        .main { flex-grow: 1; padding: 40px; overflow-y: auto; }
+        .page { display: none; }
+        .active-page { display: block; }
+        
+        .card { background: #1e293b; padding: 20px; border-radius: 10px; margin-bottom: 20px; border-left: 5px solid var(--gold); }
+        input, select { padding: 12px; border-radius: 5px; border: none; width: 300px; margin: 10px 0; display: block; background: #334155; color: white; }
+        button { padding: 12px 25px; background: var(--gold); border: none; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        
+        .badge { padding: 5px 10px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+        .wanted { background: #e74c3c; }
+        .clean { background: #2ecc71; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2 style="text-align:center; color:var(--gold);">ITALY RP<br>S.D.I. ONLINE</h2>
+        <div class="menu-item active" onclick="showPage('anagrafica', this)">Anagrafica</div>
+        <div class="menu-item" onclick="showPage('targhe', this)">Targhe</div>
+        <div class="menu-item" onclick="showPage('bollettini', this)">Bollettini</div>
+        <div class="menu-item" onclick="showPage('inserimento', this)" style="margin-top:50px; border:1px dashed var(--gold);">+ Inserisci Dati</div>
+        <div class="menu-item" onclick="showPage('account', this)">Account</div>
+    </div>
+
+    <div class="main">
+        <div id="anagrafica" class="page active-page">
+            <h1>Ricerca Anagrafica</h1>
+            <div class="card">
+                <input type="text" id="searchName" placeholder="Nome e Cognome...">
+                <button onclick="cercaSoggetto()">INTERROGA SDI</button>
+            </div>
+            <div id="risultatoSoggetto"></div>
+        </div>
+
+        <div id="targhe" class="page">
+            <h1>Ricerca Veicolo</h1>
+            <div class="card">
+                <input type="text" id="searchPlate" placeholder="Es: AB123CD">
+                <button onclick="cercaTarga()">VERIFICA PROPRIETARIO</button>
+            </div>
+            <div id="risultatoTarga"></div>
+        </div>
+
+        <div id="bollettini" class="page">
+            <h1>Bollettini Ricercati Attivi</h1>
+            <div id="listaRicercati"></div>
+        </div>
+
+        <div id="inserimento" class="page">
+            <h1>Inserimento Nuovo Soggetto</h1>
+            <div class="card">
+                <input type="text" id="newNome" placeholder="Nome e Cognome">
+                <input type="text" id="newTarga" placeholder="Targa Veicolo">
+                <select id="newStato">
+                    <option value="clean">INCENSURATO</option>
+                    <option value="wanted">RICERCATO</option>
+                </select>
+                <input type="text" id="newCrimini" placeholder="Eventuali Crimini">
+                <button onclick="salvaNuovoSoggetto()">SALVA NEL DATABASE</button>
+            </div>
+        </div>
+
+        <div id="account" class="page">
+            <h1>Profilo Operatore</h1>
+            <div class="card">
+                <p>Agente: <strong id="currentUser">Ospite</strong></p>
+                <input type="text" id="regUser" placeholder="Nome Operativo">
+                <button onclick="creaAccount()">AGGIORNA PROFILO</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Carica i dati salvati o usa quelli di default
+        let soggetti = JSON.parse(localStorage.getItem('sdi_data')) || [
+            {nome: "Mario Rossi", stato: "wanted", crimini: "Rapina", targa: "AA000BB"}
+        ];
+
+        function showPage(pageId, btn) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active-page');
+            btn.classList.add('active');
+            if(pageId === 'bollettini') aggiornaBollettini();
+        }
+
+        function salvaNuovoSoggetto() {
+            let n = document.getElementById('newNome').value;
+            let t = document.getElementById('newTarga').value;
+            let s = document.getElementById('newStato').value;
+            let c = document.getElementById('newCrimini').value;
+
+            if(n) {
+                soggetti.push({nome: n, targa: t, stato: s, crimini: c});
+                localStorage.setItem('sdi_data', JSON.stringify(soggetti));
+                alert("Soggetto inserito correttamente!");
+                document.getElementById('newNome').value = "";
+            }
+        }
+
+        function cercaSoggetto() {
+            let nome = document.getElementById('searchName').value.toLowerCase();
+            let s = soggetti.find(i => i.nome.toLowerCase().includes(nome));
+            let res = document.getElementById('risultatoSoggetto');
+            if(s) {
+                res.innerHTML = `<div class="card"><h2>${s.nome}</h2><p>Stato: <span class="badge ${s.stato}">${s.stato.toUpperCase()}</span></p><p>Crimini: ${s.crimini}</p></div>`;
+            } else { alert("Soggetto non trovato."); }
+        }
+
+        function cercaTarga() {
+            let targa = document.getElementById('searchPlate').value.toUpperCase();
+            let s = soggetti.find(i => i.targa.toUpperCase() === targa);
+            let res = document.getElementById('risultatoTarga');
+            if(s) {
+                res.innerHTML = `<div class="card"><h3>Proprietario: ${s.nome}</h3><p>Targa registrata.</p></div>`;
+            } else { alert("Targa ignota."); }
+        }
+
+        function aggiornaBollettini() {
+            let lista = document.getElementById('listaRicercati');
+            let ricercati = soggetti.filter(i => i.stato === 'wanted');
+            lista.innerHTML = ricercati.length > 0 ? "" : "<p>Nessun ricercato.</p>";
+            ricercati.forEach(r => {
+                lista.innerHTML += `<div class="card" style="border-left-color:red"><h3>${r.nome}</h3><p>PERICOLOSO - ${r.crimini}</p></div>`;
+            });
+        }
+
+        function creaAccount() {
+            let user = document.getElementById('regUser').value;
+            if(user) {
+                localStorage.setItem('sdi_user', user);
+                document.getElementById('currentUser').innerText = user;
+            }
+        }
+
+        window.onload = () => {
+            let savedUser = localStorage.getItem('sdi_user');
+            if(savedUser) document.getElementById('currentUser').innerText = savedUser;
+        };
+    </script>
+</body>
+</html>
